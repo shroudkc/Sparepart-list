@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spare Parts Inventory Search</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; margin: 0; background: #f4f6f9; color: #333; }
+    header { background: #0056b3; color: white; padding: 16px 24px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.12); }
+    header h1 { margin: 0; font-size: 20px; font-weight: 600; }
+    .search-box { display: flex; gap: 8px; align-items: center; }
+    #searchInput { padding: 9px 14px; width: 280px; max-width: 100%; border: none; border-radius: 4px; font-size: 14px; outline: none; }
+    .container { max-width: 1200px; margin: 24px auto; padding: 0 20px; }
+    .stats { font-size: 14px; color: #555; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .filter-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .filter-btn { padding: 6px 14px; background: white; border: 1px solid #d0d7de; border-radius: 20px; cursor: pointer; font-size: 13px; color: #333; transition: all 0.15s; }
+    .filter-btn:hover { border-color: #0056b3; color: #0056b3; }
+    .filter-btn.active { background: #0056b3; color: white; border-color: #0056b3; }
+    .table-wrap { background: white; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 800px; }
+    th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid #eef0f3; font-size: 13.5px; }
+    th { background: #f8f9fa; color: #444; font-weight: 600; position: sticky; top: 0; }
+    tr:hover { background: #f5f9ff; }
+    .part-num { font-weight: 600; color: #0056b3; font-family: monospace; font-size: 14px; }
+    .qty-badge { display: inline-block; background: #e6f4ea; color: #137333; padding: 3px 8px; border-radius: 12px; font-weight: 600; font-size: 12.5px; }
+    .empty-msg { text-align: center; padding: 40px; color: #777; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Spare Parts Inventory Search</h1>
+  <div class="search-box">
+    <input type="text" id="searchInput" placeholder="Search part number, name, ref, batch..." />
+  </div>
+</header>
+
+<div class="container">
+  <div class="stats">
+    <span id="resultCount">Showing all parts</span>
+  </div>
+
+  <div class="filter-row" id="filterRow"></div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>No.</th>
+          <th>Order / Ref No.</th>
+          <th>Part Number</th>
+          <th>Series / Alt Code</th>
+          <th>Part Name</th>
+          <th>Specifications</th>
+          <th>Qty</th>
+          <th>Batch / Lot No.</th>
+          <th>Notes</th>
+        </tr>
+      </thead>
+      <tbody id="partsTableBody"></tbody>
+    </table>
+    <div id="emptyMsg" class="empty-msg" style="display:none;">No matching spare parts found.</div>
+  </div>
+</div>
+
+<script>
+  const partsData = [{"No.": 1, "Order / Ref No.": "JP0706738 - 20", "Part Number": "2MGKHL131201", "Series / Alt Code": "2MGKHL1312**", "Part Name": "SPRING", "Specifications": "", "Quantity": 4, "Unit": "pcs", "Batch / Lot No.": 261233556, "Label Date & Notes": ""}, {"No.": 2, "Order / Ref No.": "JP0706738 - 6", "Part Number": "2MGKHL155202", "Series / Alt Code": "2MGKHL1552**", "Part Name": "JOINT", "Specifications": "", "Quantity": 4, "Unit": "pcs", "Batch / Lot No.": 261233556, "Label Date & Notes": ""}, {"No.": 3, "Order / Ref No.": "JP0706738 - 16", "Part Number": "2MGKHL216300", "Series / Alt Code": "2MGKHL2163**", "Part Name": "PISTON", "Specifications": "", "Quantity": 2, "Unit": "pcs", "Batch / Lot No.": 261233556, "Label Date & Notes": ""}, {"No.": 4, "Order / Ref No.": "JP0706738 - 21", "Part Number": "S65954", "Series / Alt Code": "S65954", "Part Name": "SPRING", "Specifications": "SWF6-15", "Quantity": 5, "Unit": "pcs", "Batch / Lot No.": 261233556, "Label Date & Notes": ""}, {"No.": 5, "Order / Ref No.": "JP0706657 - 1", "Part Number": "2AGTHA009105", "Series / Alt Code": "2AGTHA0091**", "Part Name": "SYRINGE", "Specifications": "", "Quantity": 10, "Unit": "pcs", "Batch / Lot No.": 261233542, "Label Date & Notes": ""}, {"No.": 6, "Order / Ref No.": "JP0706738 - 4", "Part Number": "H5425L", "Series / Alt Code": "H5425L", "Part Name": "BOLT, HEX SOCKET", "Specifications": "M02X005 (TYPE3 WHITE)", "Quantity": 10, "Unit": "pcs", "Batch / Lot No.": 261233556, "Label Date & Notes": ""}, {"No.": 7, "Order / Ref No.": "JP0706738 - 7", "Part Number": "2MGKHL155302", "Series / Alt Code": "2MGKHL1553**", "Part Name": "JOINT", "Specifications": "", "Quantity": 4, "Unit": "pcs", "Batch / Lot No.": 261233556, "Label Date & Notes": ""}, {"No.": 8, "Order / Ref No.": "JP0706738 - 19", "Part Number": "H65540", "Series / Alt Code": "H65540", "Part Name": "VALVE, SOL", "Specifications": "S07A5-5G", "Quantity": 4, "Unit": "pcs", "Batch / Lot No.": 261233556, "Label Date & Notes": ""}, {"No.": 9, "Order / Ref No.": "JP0706738 - 5", "Part Number": "2MGKHL157301", "Series / Alt Code": "2MGKHL1573**", "Part Name": "HOLDER", "Specifications": "", "Quantity": 4, "Unit": "pcs", "Batch / Lot No.": 261233556, "Label Date & Notes": "2026/10/29 16:31 D5013 丸野 那菜"}, {"No.": 10, "Order / Ref No.": "JP0706738 - 15", "Part Number": "2MGKHL131700", "Series / Alt Code": "2MGKHL1317**", "Part Name": "PACKING", "Specifications": "", "Quantity": 10, "Unit": "pcs", "Batch / Lot No.": 261233556, "Label Date & Notes": "JP0706738-00015 | 2026/10/30 10:50 D4304 アコスタ エニエルガ"}, {"No.": 11, "Order / Ref No.": "JP0706738 - 14", "Part Number": "A61907", "Series / Alt Code": "A61907", "Part Name": "O RING", "Specifications": "KSJ1017", "Quantity": 10, "Unit": "pcs", "Batch / Lot No.": 261233556, "Label Date & Notes": ""}, {"No.": 12, "Order / Ref No.": "JP0706738 - 10", "Part Number": "A61909", "Series / Alt Code": "A61909", "Part Name": "O RING", "Specifications": "dia. 18.7X0.8", "Quantity": 10, "Unit": "pcs", "Batch / Lot No.": 261233556, "Label Date & Notes": ""}, {"No.": 13, "Order / Ref No.": "JP0706738 - 3", "Part Number": "2MHEHA076101", "Series / Alt Code": "2MHEHA0761**", "Part Name": "BOLT, HEX SOCKET", "Specifications": "", "Quantity": 4, "Unit": "pcs", "Batch / Lot No.": 261233556, "Label Date & Notes": ""}, {"No.": 14, "Order / Ref No.": "JP0706738 - 22", "Part Number": "H5066E", "Series / Alt Code": "H5066E", "Part Name": "BALL, STEEL", "Specifications": "dia. 3.5", "Quantity": 10, "Unit": "pcs", "Batch / Lot No.": 261233556, "Label Date & Notes": "2026/10/29 16:27 D5013 丸野 那菜"}, {"No.": 15, "Order / Ref No.": "JP0706738 - 13", "Part Number": "A62110", "Series / Alt Code": "A62110", "Part Name": "O RING", "Specifications": "dia. 9.5X1.4 (NBR)", "Quantity": 10, "Unit": "pcs", "Batch / Lot No.": 261233556, "Label Date & Notes": "2026/10/29 16:10 D5013 丸野 那菜"}, {"No.": 16, "Order / Ref No.": "JP0706738 - 12", "Part Number": "A5188W", "Series / Alt Code": "A5188W", "Part Name": "O RING", "Specifications": "dia. 3.81 x 0.61 (NBR)", "Quantity": 10, "Unit": "pcs", "Batch / Lot No.": 261233556, "Label Date & Notes": ""}, {"No.": 17, "Order / Ref No.": "JP0706738 - 17", "Part Number": "2MGKHL130801", "Series / Alt Code": "2MGKHL1308**", "Part Name": "SHEET, RUBBER", "Specifications": "", "Quantity": 6, "Unit": "pcs", "Batch / Lot No.": 261233556, "Label Date & Notes": ""}, {"No.": 18, "Order / Ref No.": "JP0706738 - 9", "Part Number": "A61908", "Series / Alt Code": "A61908", "Part Name": "O RING", "Specifications": "dia. 1.8X0.6", "Quantity": 10, "Unit": "pcs", "Batch / Lot No.": 261233556, "Label Date & Notes": ""}, {"No.": 19, "Order / Ref No.": "JP0706738 - 8", "Part Number": "A62112", "Series / Alt Code": "A62112", "Part Name": "O RING", "Specifications": "dia. 1.6X0.4 (NBR)", "Quantity": 10, "Unit": "pcs", "Batch / Lot No.": 261233556, "Label Date & Notes": ""}, {"No.": 20, "Order / Ref No.": "JP0706738 - 11", "Part Number": "A63904", "Series / Alt Code": "A63904", "Part Name": "O RING", "Specifications": "dia. 2.2X0.8 (NBR90)", "Quantity": 10, "Unit": "pcs", "Batch / Lot No.": 261233556, "Label Date & Notes": ""}, {"No.": 21, "Order / Ref No.": "JP0706738 - 18", "Part Number": "2AGKHL024001", "Series / Alt Code": "2AGKHL0240**", "Part Name": "CIRCUIT DIAGRAM, TERMINAL", "Specifications": "(S0715-5G)", "Quantity": 4, "Unit": "pcs", "Batch / Lot No.": 261233556, "Label Date & Notes": ""}, {"No.": 22, "Order / Ref No.": "JP0706738 - 1", "Part Number": "2AGKHL018106", "Series / Alt Code": "2AGKHL0181**", "Part Name": "CAP", "Specifications": "", "Quantity": 4, "Unit": "pcs", "Batch / Lot No.": 261233556, "Label Date & Notes": ""}, {"No.": 23, "Order / Ref No.": "JP0706738 - 2", "Part Number": "2MGKHL157200", "Series / Alt Code": "2MGKHL1572**", "Part Name": "FILTER", "Specifications": "", "Quantity": 10, "Unit": "pcs", "Batch / Lot No.": 261233556, "Label Date & Notes": ""}];
+  let activeCategory = 'ALL';
+
+  function initFilters() {
+    const filterRow = document.getElementById('filterRow');
+    const categories = ['ALL', ...new Set(partsData.map(p => String(p['Part Name']).trim()).filter(Boolean))];
+    
+    filterRow.innerHTML = '';
+    categories.forEach(cat => {
+      const btn = document.createElement('button');
+      btn.className = 'filter-btn' + (cat === 'ALL' ? ' active' : '');
+      btn.textContent = cat === 'ALL' ? 'All Parts' : cat;
+      btn.onclick = () => {
+        activeCategory = cat;
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        filterAndRender();
+      };
+      filterRow.appendChild(btn);
+    });
+  }
+
+  function filterAndRender() {
+    const q = document.getElementById('searchInput').value.toLowerCase().trim();
+    const filtered = partsData.filter(p => {
+      const matchesCat = activeCategory === 'ALL' || String(p['Part Name']).trim() === activeCategory;
+      if (!matchesCat) return false;
+      if (!q) return true;
+      return Object.values(p).some(val => String(val).toLowerCase().includes(q));
+    });
+
+    const tbody = document.getElementById('partsTableBody');
+    const emptyMsg = document.getElementById('emptyMsg');
+    document.getElementById('resultCount').textContent = `Showing ${filtered.length} of ${partsData.length} parts`;
+
+    if (filtered.length === 0) {
+      tbody.innerHTML = '';
+      emptyMsg.style.display = 'block';
+      return;
+    }
+
+    emptyMsg.style.display = 'none';
+    tbody.innerHTML = filtered.map(p => `
+      <tr>
+        <td>${p['No.']}</td>
+        <td>${p['Order / Ref No.']}</td>
+        <td class="part-num">${p['Part Number']}</td>
+        <td>${p['Series / Alt Code']}</td>
+        <td><strong>${p['Part Name']}</strong></td>
+        <td>${p['Specifications'] || '-'}</td>
+        <td><span class="qty-badge">${p['Quantity']} ${p['Unit']}</span></td>
+        <td>${p['Batch / Lot No.']}</td>
+        <td>${p['Label Date & Notes'] || '-'}</td>
+      </tr>
+    `).join('');
+  }
+
+  document.getElementById('searchInput').addEventListener('input', filterAndRender);
+
+  initFilters();
+  filterAndRender();
+</script>
+
+</body>
+</html>
